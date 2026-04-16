@@ -14,6 +14,7 @@ Flujo por portal:
 
 import time
 import csv
+from datetime import date
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
@@ -47,7 +48,7 @@ PORTALES = {
         "sel_titulo": ["h1"],
         "sel_fecha":  ["time"],
         "sel_cuerpo": ["article p"],
-        "max_noticias": 5,
+        "max_noticias": 10,
     },
     "sinfronteras": {
         "base": "https://diariosinfronteras.com.pe",
@@ -64,7 +65,7 @@ PORTALES = {
         "sel_titulo": ["h1"],
         "sel_fecha":  ["time", "span.date", "span.fecha"],
         "sel_cuerpo": ["div.content p", "div.entry-content p", "article p"],
-        "max_noticias": 5,
+        "max_noticias": 10,
     },
     "larepublica": {
         "base": "https://larepublica.pe",
@@ -82,7 +83,7 @@ PORTALES = {
         "sel_titulo": ["h1", "h1.title", "h1.entry-title"],
         "sel_fecha":  ["time", "span.date", "span.published"],
         "sel_cuerpo": ["div.cont-text p", "div.article-body p", "article p"],
-        "max_noticias": 5,
+        "max_noticias": 10,
     },
 }
 
@@ -278,13 +279,15 @@ def _extraer_articulo(url: str, cfg: dict) -> dict | None:
 # ─── Scraping completo de un portal ──────────────────────────────────────────
 
 def scrapear_portal(nombre: str,
-                    categorias: list[str] | None = None) -> dict[str, list[dict]]:
+                    categorias: list[str] | None = None,
+                    solo_hoy: bool = False) -> dict[str, list[dict]]:
     """
     Scrapea un portal completo.
 
     Args:
-        nombre:     'andina' | 'elcomercio' | 'larepublica'
+        nombre:     'rpp' | 'sinfronteras' | 'larepublica'
         categorias: lista de categorías. None = todas.
+        solo_hoy:   si True, filtra solo noticias del día de hoy.
 
     Returns:
         { categoria: [lista de artículos] }
@@ -339,6 +342,13 @@ def scrapear_portal(nombre: str,
                 art["portal"]    = nombre
                 articulos.append(art)
             time.sleep(config.PAUSA_ENTRE_URLS)
+
+        # Filtrar por fecha de hoy si se solicitó
+        if solo_hoy:
+            hoy = date.today().strftime("%Y-%m-%d")
+            antes = len(articulos)
+            articulos = [a for a in articulos if hoy in a.get("fecha", "")]
+            log.info(f"  Filtro hoy ({hoy}): {antes} → {len(articulos)} artículos")
 
         resultado[categoria] = articulos
         log.info(f"  → {len(articulos)} artículos en '{categoria}'")

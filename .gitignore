@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# Logs
+logs/
+
+# Outputs (datos generados)
+output/
+
+# Excel / CSV (opcional si están dentro de output ya)
+*.xlsx
+*.csv
